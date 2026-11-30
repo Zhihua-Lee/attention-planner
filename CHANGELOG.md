@@ -7,6 +7,7 @@
   a typed date is saved on Enter or on leaving the field, a half-typed one puts the saved date back, and a pick from
   the calendar is saved at once. "Pick a date" has a ✓, and tapping its words opens the calendar. The same holds for
   the due time, snooze date, a repeat's start, end and opening time, and the times in Settings.
+- **CI**: runs on Ubuntu 24.04; `ubuntu-latest` moved to 26.04, where Playwright cannot install Chromium yet.
 
 ## 0.2.69 — 2026-11-06
 
