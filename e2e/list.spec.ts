@@ -45,6 +45,53 @@ test('details edit in place: title, steps, arrangement, effort, snooze', async (
   await expect(r).toBeVisible();
 });
 
+test('a deadline typed digit by digit is saved whole; a half-typed edit never clears it', async ({ page }) => {
+  await start(page);
+  await add(page, '交报告');
+  const detail = await openRow(page, '交报告');
+  const due = detail.getByLabel('截止日期');
+  await due.focus();
+  await page.keyboard.type('2026');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('10');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('05');
+  await page.keyboard.press('Enter');
+  await expect(detail.getByLabel('截止时刻（可选）')).toBeVisible();
+  // Starting to retype the year leaves the deadline alone; leaving the field puts the saved date back.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('2');
+  await expect(detail.getByLabel('截止时刻（可选）')).toBeVisible();
+  await detail.getByRole('textbox', { name: '添加步骤' }).click();
+  await expect(due).toHaveValue('2026-10-05');
+  await page.getByRole('button', { name: '收起' }).click();
+  await expect(row(page, '交报告')).toContainText('周一截止');
+  // Emptying the field clears the deadline.
+  await openRow(page, '交报告');
+  await due.fill('');
+  await due.blur();
+  await expect(detail.getByLabel('截止时刻（可选）')).toHaveCount(0);
+});
+
+test('“pick a date” waits for the whole date, then ✓ or Enter uses it', async ({ page }) => {
+  await start(page);
+  await page.getByRole('tab', { name: '清单' }).click();
+  await page.getByRole('textbox', { name: '记下新任务' }).fill('交表格');
+  await page.locator('.capture').getByRole('button', { name: '截止' }).click();
+  const menu = page.getByRole('dialog');
+  await menu.getByLabel('选日期').focus();
+  await page.keyboard.type('2026');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('10');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('1'); // already a whole date (10/1), but the day is still being typed
+  await expect(menu).toBeVisible();
+  await page.keyboard.type('2');
+  await menu.getByRole('button', { name: '用这个日期' }).click();
+  await expect(page.locator('.capture').getByRole('button', { name: /截止：10\/12截止/ })).toBeVisible();
+});
+
 test('the note renders Markdown and edits on click', async ({ page }) => {
   await start(page);
   await add(page, '复习');

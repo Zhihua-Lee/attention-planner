@@ -11,6 +11,7 @@ import { reminderPrefs } from '../model/reminders';
 import { local, store, useStore } from '../store/store';
 import { Info, toast } from './common';
 import { installCommand, OPEN_PATHS } from './localPaths';
+import { CommitInput } from './pickers';
 import { DEFAULT_STEP_TOOLS } from './StepList';
 import { useT, weekdayShort } from './text';
 
@@ -250,18 +251,18 @@ export function Settings({ onClose }: { onClose: () => void }) {
                   </Info>
                 </div>
                 <div className="inline">
-                  <input
+                  <CommitInput
                     type="time"
                     value={s.workStart}
                     aria-label={t('开始', 'From')}
-                    onChange={(e) => e.target.value && set({ workStart: e.target.value })}
+                    onCommit={(v) => v && set({ workStart: v })}
                   />
                   –
-                  <input
+                  <CommitInput
                     type="time"
                     value={s.workEnd}
                     aria-label={t('结束', 'To')}
-                    onChange={(e) => e.target.value && set({ workEnd: e.target.value })}
+                    onCommit={(v) => v && set({ workEnd: v })}
                   />
                 </div>
                 <div className="weekdays" role="group" aria-label={t('哪几天', 'Days')}>
@@ -872,11 +873,11 @@ export function Settings({ onClose }: { onClose: () => void }) {
                 <div className="inline">
                   <label className="inline">
                     {t('截止当天', 'On a deadline’s day at')}
-                    <input
+                    <CommitInput
                       type="time"
                       value={reminderPrefs(s).dueAt}
                       aria-label={t('截止当天提醒时间', 'Deadline reminder time')}
-                      onChange={(e) => e.target.value && set({ remind: { ...s.remind, dueAt: e.target.value } })}
+                      onCommit={(v) => v && set({ remind: { ...s.remind, dueAt: v } })}
                     />
                   </label>
                   <label className="inline">

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.70 — 2026-11-30
+
+- **Fix**: date fields save only a whole date. Typing a deadline digit by digit used to save every step: starting to
+  retype the year of a deadline wiped it, and "Pick a date" in a menu took 10/1 while you were still typing 10/12. Now
+  a typed date is saved on Enter or on leaving the field, a half-typed one puts the saved date back, and a pick from
+  the calendar is saved at once. "Pick a date" has a ✓, and tapping its words opens the calendar. The same holds for
+  the due time, snooze date, a repeat's start, end and opening time, and the times in Settings.
+
 ## 0.2.69 — 2026-11-06
 
 - **New**: a repeat says when it comes round, not only after it has. In the list, the ↻ of a task that reopens shows

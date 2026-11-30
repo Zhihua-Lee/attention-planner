@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, useLayoutEffect } from 'react';
-import { addDays, dayOf, isoWeekday, minutesOf, nowMinutes, timeOf } from '../model/dates';
+import { useMemo, useRef, useState, useLayoutEffect, type InputHTMLAttributes, type RefObject } from 'react';
+import { addDays, dayOf, isDay, isTime, isoWeekday, minutesOf, nowMinutes, timeOf } from '../model/dates';
 import { eventsOn } from '../model/derive';
 import { isUnder, liveTasks, planOf } from '../model/doc';
 import type { Day, Doc, Frequency, Part, PlanEntry, Repeat, RepeatRule, Task, Step } from '../model/types';
@@ -7,11 +7,74 @@ import { duration, monthDay, relDay, weekdayName, weekdayShort, useT } from './t
 
 export type When = Pick<PlanEntry, 'part' | 'start' | 'minutes'>;
 
+/** A whole date or time worth saving: a typed year of 0002 is not one. */
+export const usable = (type: 'date' | 'time', v: string) =>
+  type === 'date' ? isDay(v) && v >= '1970' && v < '2200' : isTime(v);
+
+/**
+ * A date or time field that saves only a whole value. Typed digit by digit, it saves on Enter or on leaving the field,
+ * so a half-typed year is never saved and the field is never reset under the fingers; a pick from the calendar saves
+ * at once. Emptying a clearable field saves "none"; anything unusable puts the saved value back.
+ */
+export function CommitInput({
+  type,
+  value,
+  onCommit,
+  clearable,
+  inputRef,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'defaultValue' | 'onChange'> & {
+  type: 'date' | 'time';
+  value?: string;
+  onCommit: (v: string | undefined) => void;
+  clearable?: boolean;
+  inputRef?: RefObject<HTMLInputElement | null>;
+}) {
+  const own = useRef<HTMLInputElement>(null);
+  const ref = inputRef ?? own;
+  const typing = useRef(false);
+  const saved = value ?? '';
+  // Show a value saved elsewhere (or put back), but never while the field is being edited.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && document.activeElement !== el) el.value = saved;
+  }, [saved, ref]);
+  const save = (el: HTMLInputElement) => {
+    const v = el.value;
+    if (v === saved) return;
+    if (usable(type, v)) onCommit(v);
+    else if (!v && clearable && !el.validity.badInput) onCommit(undefined);
+    else el.value = saved;
+  };
+  return (
+    <input
+      {...rest}
+      ref={ref}
+      type={type}
+      defaultValue={saved}
+      onPointerDown={() => (typing.current = false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          typing.current = false;
+          save(e.currentTarget);
+        } else if (e.key !== 'Tab' && e.key !== 'Escape' && e.key !== 'Shift') typing.current = true;
+      }}
+      onChange={(e) => !typing.current && usable(type, e.target.value) && save(e.target)}
+      onBlur={(e) => {
+        typing.current = false;
+        save(e.currentTarget);
+      }}
+    />
+  );
+}
+
 /** Today, tomorrow, the day after, next Monday, or any date. */
 export function DayOptions({ today, onPick, title }: { today: Day; onPick: (d: Day) => void; title: string }) {
   const { t, lang } = useT();
   const nextMonday = addDays(today, 8 - isoWeekday(today));
   const days = [today, addDays(today, 1), addDays(today, 2), nextMonday];
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div className="menu">
       <div className="menu-title">{title}</div>
@@ -23,13 +86,38 @@ export function DayOptions({ today, onPick, title }: { today: Day; onPick: (d: D
           </span>
         </button>
       ))}
-      <label className="menu-item">
+      <label
+        className="menu-item"
+        onClick={(e) => {
+          // A tap on the words opens the calendar; a tap in the field itself is left to the field.
+          if (e.target === input.current || (e.target as Element).closest('button')) return;
+          try {
+            input.current?.showPicker();
+          } catch {
+            /* not supported: the label focuses the field instead */
+          }
+        }}
+      >
         <span>{t('选日期', 'Pick a date')}</span>
-        <input
-          type="date"
-          aria-label={t('选日期', 'Pick a date')}
-          onChange={(e) => e.target.value && onPick(e.target.value)}
-        />
+        <span className="inline">
+          <CommitInput
+            type="date"
+            inputRef={input}
+            aria-label={t('选日期', 'Pick a date')}
+            onCommit={(d) => d && onPick(d)}
+          />
+          <button
+            className="opt"
+            aria-label={t('用这个日期', 'Use this date')}
+            onClick={(e) => {
+              e.preventDefault();
+              const d = input.current?.value ?? '';
+              if (usable('date', d)) onPick(d);
+            }}
+          >
+            ✓
+          </button>
+        </span>
       </label>
     </div>
   );
@@ -483,11 +571,11 @@ export function RuleForm({
             {allowCount && <option value="count">{t('达到指定次数', 'After a number of times')}</option>}
           </select>
           {ends === 'until' && (
-            <input
+            <CommitInput
               type="date"
               aria-label={t('结束日期', 'End date')}
               value={rule.until}
-              onChange={(e) => e.target.value && set({ until: e.target.value })}
+              onCommit={(v) => v && set({ until: v })}
             />
           )}
           {ends === 'count' && (
@@ -509,15 +597,15 @@ export function RuleForm({
         <summary>{t('更多', 'More')}</summary>
         <label>
           {t('开始日期', 'Starts')}
-          <input type="date" value={rule.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
+          <CommitInput type="date" value={rule.start} onCommit={(v) => v && set({ start: v })} />
         </label>
         {opensAt && (
           <label>
             {t('刷新时刻', 'Opens at')}
-            <input
+            <CommitInput
               type="time"
               value={rule.time ?? '00:00'}
-              onChange={(e) => e.target.value && set({ time: e.target.value === '00:00' ? undefined : e.target.value })}
+              onCommit={(v) => v && set({ time: v === '00:00' ? undefined : v })}
             />
           </label>
         )}

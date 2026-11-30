@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { dayOf, isTime } from '../model/dates';
+import { dayOf } from '../model/dates';
 import {
   addArea,
   addPlan,
@@ -23,7 +23,7 @@ import { findTimes, stillToReserve, type Slot } from '../model/derive';
 import type { Task } from '../model/types';
 import { store, useStore } from '../store/store';
 import { Popover, toast, usePopover } from './common';
-import { AreaPicker, EffortPicker, LinkPicker, PlanPicker, RepeatEditor, WhenPicker } from './pickers';
+import { AreaPicker, CommitInput, EffortPicker, LinkPicker, PlanPicker, RepeatEditor, WhenPicker } from './pickers';
 import { ConflictNotice } from './Conflict';
 import { History } from './History';
 import { NewStep } from './NewStep';
@@ -79,18 +79,20 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
       <div className="props">
         <span className="lbl">{t('截止', 'Due')}</span>
         <span className="val">
-          <input
+          <CommitInput
             type="date"
-            value={task.due ?? ''}
+            clearable
+            value={task.due}
             aria-label={t('截止日期', 'Due date')}
-            onChange={(e) => set('due', e.target.value || undefined)}
+            onCommit={(v) => set('due', v)}
           />
           {task.due && (
-            <input
+            <CommitInput
               type="time"
-              value={task.dueTime ?? ''}
+              clearable
+              value={task.dueTime}
               aria-label={t('截止时刻（可选）', 'Due time (optional)')}
-              onChange={(e) => set('dueTime', isTime(e.target.value) ? e.target.value : undefined)}
+              onCommit={(v) => set('dueTime', v)}
             />
           )}
         </span>
@@ -196,11 +198,12 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
           </label>
           {task.snooze && (
             <>
-              <input
+              <CommitInput
                 type="date"
-                value={task.snooze.until ?? ''}
+                clearable
+                value={task.snooze.until}
                 aria-label={t('暂缓到', 'Snooze until')}
-                onChange={(e) => set('snooze', { ...task.snooze, until: e.target.value || undefined })}
+                onCommit={(v) => set('snooze', { ...task.snooze, until: v })}
               />
               <input
                 className="short"
