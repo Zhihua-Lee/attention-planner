@@ -45,48 +45,39 @@ test('details edit in place: title, steps, arrangement, effort, snooze', async (
   await expect(r).toBeVisible();
 });
 
-test('a deadline being typed is never saved half done; Enter or leaving the field saves it', async ({ page }) => {
+test('a deadline is picked from a month in one tap, and the month can be changed', async ({ page }) => {
   await start(page);
   await add(page, '交报告');
   const detail = await openRow(page, '交报告');
-  const due = detail.getByLabel('截止日期');
-  const time = detail.getByLabel('截止时刻（可选）');
-  await due.fill('2026-10-05'); // as picked from the calendar: saved at once
-  await expect(time).toBeVisible();
-  // Clearing one part of it while typing leaves the deadline alone; leaving the field puts the date back.
-  await due.focus();
-  await page.keyboard.press('Backspace');
-  await expect(due).toHaveValue('');
-  await expect(time).toBeVisible();
-  await detail.getByRole('textbox', { name: '添加步骤' }).click();
-  await expect(due).toHaveValue('2026-10-05');
-  // A change made with the keys (the year or the month, whichever comes first here) is saved on Enter.
-  await due.focus();
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: '收起' }).click();
-  await expect(row(page, '交报告')).toContainText(/(10\/5|11\/5)截止/);
-  // Emptying the field clears the deadline.
-  await openRow(page, '交报告');
-  await due.fill('');
-  await due.blur();
-  await expect(time).toHaveCount(0);
+  const due = detail.getByRole('button', { name: /^截止日期/ });
+  await expect(due).toHaveText('未填');
+  await due.click();
+  const menu = page.getByRole('dialog');
+  await expect(menu).toContainText('2026年9月');
+  await expect(menu.getByRole('button', { name: '9月29日 周二' })).toHaveAttribute('aria-current', 'date');
+  await menu.getByRole('button', { name: '下个月' }).click();
+  await menu.getByRole('button', { name: '10月5日 周一' }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(due).toHaveText('10/5 周一');
+  await expect(detail.getByLabel('截止时刻（可选）')).toBeVisible();
+  // Opened again, it shows the deadline's month with its day chosen; the deadline is cleared from there too.
+  await due.click();
+  await expect(menu).toContainText('2026年10月');
+  await expect(menu.getByRole('button', { name: '10月5日 周一' })).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', { name: '清除截止' }).click();
+  await expect(due).toHaveText('未填');
 });
 
-test('“pick a date” waits while a date is typed, then ✓ uses it', async ({ page }) => {
+test('in a “due” menu, one tap on a day of the month picks it', async ({ page }) => {
   await start(page);
   await page.getByRole('tab', { name: '清单' }).click();
   await page.getByRole('textbox', { name: '记下新任务' }).fill('交表格');
   await page.locator('.capture').getByRole('button', { name: '截止' }).click();
   const menu = page.getByRole('dialog');
-  const field = menu.getByLabel('选日期');
-  await field.focus();
-  // Fill each part with the arrow keys, in whatever order this browser lays them out.
-  for (const k of ['ArrowUp', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(k);
-  await expect(field).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
-  await expect(menu).toBeVisible(); // a whole date, but typed: nothing is picked until ✓ or Enter
-  await menu.getByRole('button', { name: '用这个日期' }).click();
-  await expect(page.locator('.capture').getByRole('button', { name: /^截止：/ })).toBeVisible();
+  await menu.getByRole('button', { name: '下个月' }).click();
+  await menu.getByRole('button', { name: '10月12日 周一' }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('.capture').getByRole('button', { name: /^截止：10\/12/ })).toBeVisible();
 });
 
 test('the note renders Markdown and edits on click', async ({ page }) => {

@@ -23,13 +23,22 @@ import { findTimes, stillToReserve, type Slot } from '../model/derive';
 import type { Task } from '../model/types';
 import { store, useStore } from '../store/store';
 import { Popover, toast, usePopover } from './common';
-import { AreaPicker, CommitInput, EffortPicker, LinkPicker, PlanPicker, RepeatEditor, WhenPicker } from './pickers';
+import {
+  AreaPicker,
+  CommitInput,
+  DayOptions,
+  EffortPicker,
+  LinkPicker,
+  PlanPicker,
+  RepeatEditor,
+  WhenPicker,
+} from './pickers';
 import { ConflictNotice } from './Conflict';
 import { History } from './History';
 import { NewStep } from './NewStep';
 import { ProposalNotice } from './Proposals';
 import { StepList } from './StepList';
-import { againLabel, duration, monthDay, planLabel, ruleLabel, useT } from './text';
+import { againLabel, duration, monthDay, planLabel, ruleLabel, useT, weekdayName } from './text';
 import { onNoteClick } from './localPaths';
 import { noteHtml } from './markdown';
 
@@ -41,7 +50,7 @@ const commit = (fn: Parameters<typeof store.commit>[0]) => {
   }
 };
 
-type PopKey = 'plan-add' | `plan-${string}` | 'effort' | 'find' | 'group' | 'link';
+type PopKey = 'due' | 'plan-add' | `plan-${string}` | 'effort' | 'find' | 'group' | 'link';
 
 /** Everything about one task, edited where it is shown. */
 export function TaskDetail({ task, now }: { task: Task; now: Date }) {
@@ -79,13 +88,14 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
       <div className="props">
         <span className="lbl">{t('截止', 'Due')}</span>
         <span className="val">
-          <CommitInput
-            type="date"
-            clearable
-            value={task.due}
-            aria-label={t('截止日期', 'Due date')}
-            onCommit={(v) => set('due', v)}
-          />
+          <button
+            className="pill"
+            aria-label={`${t('截止日期', 'Due date')}${task.due ? `：${monthDay(task.due)} ${weekdayName(task.due, lang)}` : ''}`}
+            aria-expanded={pop.is('due')}
+            onClick={(e) => pop.toggle('due', e.currentTarget)}
+          >
+            {task.due ? `${monthDay(task.due)} ${weekdayName(task.due, lang)}` : t('未填', 'Not set')}
+          </button>
           {task.due && (
             <CommitInput
               type="time"
@@ -308,6 +318,30 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
 
       {pop.open && (
         <Popover anchor={pop.open.el} onClose={pop.close} label={t('编辑', 'Edit')}>
+          {pop.is('due') && (
+            <div className="menu">
+              <DayOptions
+                today={today}
+                value={task.due}
+                title={t('截止', 'Due')}
+                onPick={(d) => {
+                  set('due', d);
+                  pop.close();
+                }}
+              />
+              {task.due && (
+                <button
+                  className="link-btn danger"
+                  onClick={() => {
+                    set('due', undefined);
+                    pop.close();
+                  }}
+                >
+                  {t('清除截止', 'Clear the deadline')}
+                </button>
+              )}
+            </div>
+          )}
           {pop.is('plan-add') && (
             <PlanPicker
               doc={doc}

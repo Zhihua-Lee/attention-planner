@@ -837,6 +837,7 @@ export function RowPicker({
         <div className="menu">
           <DayOptions
             today={today}
+            value={task.due}
             title={`${t('截止', 'Due')} · ${task.title}`}
             onPick={(day) => {
               commit((d, c) => setField(d, c, id, 'due', day));

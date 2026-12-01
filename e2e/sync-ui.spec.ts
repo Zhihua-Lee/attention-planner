@@ -197,12 +197,12 @@ test('an AI proposal shows in the list and on its task; approving applies it, un
   await expect(card).toContainText('给 「交论文」 加步骤：写摘要');
   await card.getByRole('button', { name: '批准全部 3 条' }).click();
   await expect(page.locator('.toast')).toContainText('已批准并套用');
-  await expect(detail.getByLabel('截止日期')).toHaveValue('2026-10-05');
+  await expect(detail.getByLabel('截止日期')).toHaveText('10/5 周一');
   await expect(detail.locator('.step')).toContainText(['写正文', '查资料', '写摘要']);
   await expect(bar).toHaveCount(0);
   await page.locator('.toast').getByRole('button', { name: '撤销' }).click();
   await expect(page.getByRole('region', { name: 'AI 提议' })).toBeVisible();
-  await expect(detail.getByLabel('截止日期')).toHaveValue('2026-09-28');
+  await expect(detail.getByLabel('截止日期')).toHaveText('9/28 周一');
 });
 
 test('an AI’s link opens the list at its proposal; rejecting changes nothing', async ({ page }) => {

@@ -118,6 +118,7 @@ export function StepList({ task, now }: { task: Task; now: Date }) {
             <div className="menu">
               <DayOptions
                 today={today}
+                value={open.due}
                 title={`${t('步骤截止', 'Step due')} · ${open.text}`}
                 onPick={(day) => {
                   commit((d, c) => updateStep(d, c, task.id, open.id, { due: day }));

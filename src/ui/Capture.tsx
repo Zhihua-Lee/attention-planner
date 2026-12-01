@@ -185,7 +185,9 @@ export const Capture = forwardRef<HTMLInputElement>(function Capture(_, inputRef
       </div>
       {pop.open && (
         <Popover anchor={pop.open.el} onClose={close} label={names[pop.open.key]}>
-          {pop.is('due') && <DayOptions today={today} title={names.due} onPick={(d) => set({ due: d })} />}
+          {pop.is('due') && (
+            <DayOptions today={today} value={due ?? undefined} title={names.due} onPick={(d) => set({ due: d })} />
+          )}
           {pop.is('plan') && (
             <PlanPicker doc={doc} today={today} effortLeft={effort ?? undefined} onPick={(p) => set({ plan: p })} />
           )}

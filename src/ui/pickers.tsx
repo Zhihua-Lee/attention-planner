@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, useLayoutEffect, type InputHTMLAttributes, type RefObject } from 'react';
-import { addDays, dayOf, isDay, isTime, isoWeekday, minutesOf, nowMinutes, timeOf } from '../model/dates';
+import { addDays, dayOf, daysInMonth, isDay, isTime, isoWeekday, minutesOf, nowMinutes, timeOf } from '../model/dates';
 import { eventsOn } from '../model/derive';
 import { isUnder, liveTasks, planOf } from '../model/doc';
 import type { Day, Doc, Frequency, Part, PlanEntry, Repeat, RepeatRule, Task, Step } from '../model/types';
@@ -69,56 +69,88 @@ export function CommitInput({
   );
 }
 
-/** Today, tomorrow, the day after, next Monday, or any date. */
-export function DayOptions({ today, onPick, title }: { today: Day; onPick: (d: Day) => void; title: string }) {
+/** A month of days, tapped to pick one: today ringed, the chosen day filled, ‹ › for another month. */
+export function MonthGrid({ today, value, onPick }: { today: Day; value?: Day; onPick: (d: Day) => void }) {
+  const { t, lang } = useT();
+  const [ym, setYm] = useState((value ?? today).slice(0, 7));
+  const y = +ym.slice(0, 4);
+  const m = +ym.slice(5, 7);
+  const first = `${ym}-01`;
+  const lead = isoWeekday(first) - 1;
+  const cells = Array.from({ length: Math.ceil((lead + daysInMonth(y, m)) / 7) * 7 }, (_, i) =>
+    addDays(first, i - lead),
+  );
+  const shift = (k: number) => setYm(dayOf(new Date(y, m - 1 + k, 1)).slice(0, 7));
+  const name = (d: Day) =>
+    lang === 'zh'
+      ? `${+d.slice(5, 7)}月${+d.slice(8, 10)}日 ${weekdayName(d, lang)}`
+      : `${weekdayName(d, lang)} ${monthDay(d)}`;
+  return (
+    <div className="cal">
+      <div className="cal-head">
+        <button className="cal-nav" aria-label={t('上个月', 'Previous month')} onClick={() => shift(-1)}>
+          ‹
+        </button>
+        <span aria-live="polite">
+          {lang === 'zh'
+            ? `${y}年${m}月`
+            : new Date(y, m - 1, 1).toLocaleDateString('en', { month: 'long', year: 'numeric' })}
+        </span>
+        <button className="cal-nav" aria-label={t('下个月', 'Next month')} onClick={() => shift(1)}>
+          ›
+        </button>
+      </div>
+      <div className="cal-grid">
+        {[1, 2, 3, 4, 5, 6, 7].map((w) => (
+          <span key={w} className="cal-wd" aria-hidden>
+            {weekdayShort(w, lang)}
+          </span>
+        ))}
+        {cells.map((d) => (
+          <button
+            key={d}
+            data-day={d}
+            className={`cal-day${d.slice(0, 7) !== ym ? ' out' : ''}${d < today ? ' past' : ''}${d === today ? ' today' : ''}${d === value ? ' sel' : ''}`}
+            aria-label={name(d)}
+            aria-pressed={d === value}
+            aria-current={d === today ? 'date' : undefined}
+            onClick={() => onPick(d)}
+          >
+            {+d.slice(8, 10)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Today, tomorrow, the day after, next Monday, or any day of the month below. One tap picks. */
+export function DayOptions({
+  today,
+  value,
+  onPick,
+  title,
+}: {
+  today: Day;
+  value?: Day;
+  onPick: (d: Day) => void;
+  title: string;
+}) {
   const { t, lang } = useT();
   const nextMonday = addDays(today, 8 - isoWeekday(today));
   const days = [today, addDays(today, 1), addDays(today, 2), nextMonday];
-  const input = useRef<HTMLInputElement>(null);
   return (
-    <div className="menu">
+    <div className="menu day-options">
       <div className="menu-title">{title}</div>
-      {days.map((d, i) => (
-        <button key={d} className="menu-item" onClick={() => onPick(d)}>
-          <span>{i === 3 ? t('下周一', 'Next Monday') : relDay(d, today, lang)}</span>
-          <span className="sub">
-            {monthDay(d)} {weekdayName(d, lang)}
-          </span>
-        </button>
-      ))}
-      <label
-        className="menu-item"
-        onClick={(e) => {
-          // A tap on the words opens the calendar; a tap in the field itself is left to the field.
-          if (e.target === input.current || (e.target as Element).closest('button')) return;
-          try {
-            input.current?.showPicker();
-          } catch {
-            /* not supported: the label focuses the field instead */
-          }
-        }}
-      >
-        <span>{t('选日期', 'Pick a date')}</span>
-        <span className="inline">
-          <CommitInput
-            type="date"
-            inputRef={input}
-            aria-label={t('选日期', 'Pick a date')}
-            onCommit={(d) => d && onPick(d)}
-          />
-          <button
-            className="opt"
-            aria-label={t('用这个日期', 'Use this date')}
-            onClick={(e) => {
-              e.preventDefault();
-              const d = input.current?.value ?? '';
-              if (usable('date', d)) onPick(d);
-            }}
-          >
-            ✓
+      <div className="row4 pad">
+        {days.map((d, i) => (
+          <button key={d} className={`opt quick${d === value ? ' sel' : ''}`} onClick={() => onPick(d)}>
+            <span>{i === 3 ? t('下周一', 'Next Mon') : relDay(d, today, lang)}</span>
+            <span className="sub">{monthDay(d)}</span>
           </button>
-        </span>
-      </label>
+        ))}
+      </div>
+      <MonthGrid today={today} value={value} onPick={onPick} />
     </div>
   );
 }

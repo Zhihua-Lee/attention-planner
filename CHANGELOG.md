@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.71 — 2026-11-30
+
+- **Fix**: picking a date by tapping is one tap. Every date menu (a task's or a step's deadline, "Which day", the
+  deadline in the add box and in the open task) shows today, tomorrow, the day after and next Monday, then the whole
+  month: tap a day and it is set, ‹ › for another month. Today is ringed and the chosen day filled. The phone's own date
+  box, which opened over the menu and then needed ✓, is gone from these menus; in the open task the deadline is a
+  button that opens the same picker, with "Clear the deadline".
+
 ## 0.2.70 — 2026-11-30
 
 - **Fix**: date fields save only a whole date. Typing a deadline digit by digit used to save every step: starting to
