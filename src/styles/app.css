@@ -932,6 +932,24 @@ main {
 .cal-nav:focus-visible {
   background: var(--bg);
 }
+.cal-title {
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.cal-title:hover,
+.cal-title:focus-visible {
+  background: var(--bg);
+}
+.cal-months {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.cal-months .cal-day {
+  height: 44px;
+}
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);

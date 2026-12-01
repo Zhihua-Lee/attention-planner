@@ -65,6 +65,9 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
   const set = <K extends Parameters<typeof setField>[3]>(field: K, value: Task[K]) =>
     commit((d, c) => setField(d, c, id, field, value));
   const plan = planOf(task);
+  // The deadline's year is shown when it is not this year.
+  const dueDay = (d: string) =>
+    `${d.slice(0, 4) === today.slice(0, 4) ? '' : `${d.slice(0, 4)}/`}${monthDay(d)} ${weekdayName(d, lang)}`;
   const round = taskRound(task, now);
   const finished = isFinished(task, now);
   const next = taskNextOpen(task, now);
@@ -90,11 +93,11 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
         <span className="val">
           <button
             className="pill"
-            aria-label={`${t('截止日期', 'Due date')}${task.due ? `：${monthDay(task.due)} ${weekdayName(task.due, lang)}` : ''}`}
+            aria-label={`${t('截止日期', 'Due date')}${task.due ? `：${dueDay(task.due)}` : ''}`}
             aria-expanded={pop.is('due')}
             onClick={(e) => pop.toggle('due', e.currentTarget)}
           >
-            {task.due ? `${monthDay(task.due)} ${weekdayName(task.due, lang)}` : t('未填', 'Not set')}
+            {task.due ? `${dueDay(task.due)}` : t('未填', 'Not set')}
           </button>
           {task.due && (
             <CommitInput

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.72 — 2026-12-01
+
+- **New**: the year can be changed by tapping. Tap the month's name above the days ("2026年10月 ▾") to see the twelve
+  months of a year; ‹ › change the year and a month goes back to its days. In the open task, a deadline in another
+  year shows its year ("2027/3/15 周一").
+
 ## 0.2.71 — 2026-11-30
 
 - **Fix**: picking a date by tapping is one tap. Every date menu (a task's or a step's deadline, "Which day", the

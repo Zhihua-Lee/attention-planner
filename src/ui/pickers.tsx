@@ -69,10 +69,14 @@ export function CommitInput({
   );
 }
 
-/** A month of days, tapped to pick one: today ringed, the chosen day filled, ‹ › for another month. */
+/**
+ * A month of days, tapped to pick one: today ringed, the chosen day filled, ‹ › for another month. Tapping the month's
+ * name shows the twelve months of a year instead, with ‹ › for another year.
+ */
 export function MonthGrid({ today, value, onPick }: { today: Day; value?: Day; onPick: (d: Day) => void }) {
   const { t, lang } = useT();
   const [ym, setYm] = useState((value ?? today).slice(0, 7));
+  const [months, setMonths] = useState(false);
   const y = +ym.slice(0, 4);
   const m = +ym.slice(5, 7);
   const first = `${ym}-01`;
@@ -85,17 +89,57 @@ export function MonthGrid({ today, value, onPick }: { today: Day; value?: Day; o
     lang === 'zh'
       ? `${+d.slice(5, 7)}月${+d.slice(8, 10)}日 ${weekdayName(d, lang)}`
       : `${weekdayName(d, lang)} ${monthDay(d)}`;
+  const monthName = (yy: number, mm: number) =>
+    lang === 'zh'
+      ? `${yy}年${mm}月`
+      : new Date(yy, mm - 1, 1).toLocaleDateString('en', { month: 'long', year: 'numeric' });
+  if (months)
+    return (
+      <div className="cal">
+        <div className="cal-head">
+          <button className="cal-nav" aria-label={t('上一年', 'Previous year')} onClick={() => shift(-12)}>
+            ‹
+          </button>
+          <button className="cal-title" aria-label={t('回到日期', 'Back to days')} onClick={() => setMonths(false)}>
+            {lang === 'zh' ? `${y}年` : y}
+          </button>
+          <button className="cal-nav" aria-label={t('下一年', 'Next year')} onClick={() => shift(12)}>
+            ›
+          </button>
+        </div>
+        <div className="cal-months">
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((mm) => {
+            const key = `${y}-${String(mm).padStart(2, '0')}`;
+            return (
+              <button
+                key={mm}
+                className={`cal-day${key === today.slice(0, 7) ? ' today' : ''}${key === value?.slice(0, 7) ? ' sel' : ''}`}
+                aria-label={monthName(y, mm)}
+                onClick={() => {
+                  setYm(key);
+                  setMonths(false);
+                }}
+              >
+                {lang === 'zh' ? `${mm}月` : new Date(y, mm - 1, 1).toLocaleDateString('en', { month: 'short' })}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
   return (
     <div className="cal">
       <div className="cal-head">
         <button className="cal-nav" aria-label={t('上个月', 'Previous month')} onClick={() => shift(-1)}>
           ‹
         </button>
-        <span aria-live="polite">
-          {lang === 'zh'
-            ? `${y}年${m}月`
-            : new Date(y, m - 1, 1).toLocaleDateString('en', { month: 'long', year: 'numeric' })}
-        </span>
+        <button
+          className="cal-title"
+          aria-label={`${monthName(y, m)}，${t('换年月', 'change month or year')}`}
+          onClick={() => setMonths(true)}
+        >
+          {monthName(y, m)} ▾
+        </button>
         <button className="cal-nav" aria-label={t('下个月', 'Next month')} onClick={() => shift(1)}>
           ›
         </button>

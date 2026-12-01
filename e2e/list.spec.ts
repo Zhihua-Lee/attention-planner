@@ -66,6 +66,15 @@ test('a deadline is picked from a month in one tap, and the month can be changed
   await expect(menu.getByRole('button', { name: '10月5日 周一' })).toHaveAttribute('aria-pressed', 'true');
   await menu.getByRole('button', { name: '清除截止' }).click();
   await expect(due).toHaveText('未填');
+  // Tapping the month's name shows a year's months: another year, then a month, then the day.
+  await due.click();
+  await menu.getByRole('button', { name: /^2026年9月，换年月/ }).click();
+  await menu.getByRole('button', { name: '下一年' }).click();
+  await expect(menu).toContainText('2027年');
+  await menu.getByRole('button', { name: '2027年3月' }).click();
+  await expect(menu).toContainText('2027年3月');
+  await menu.getByRole('button', { name: '3月15日 周一' }).click();
+  await expect(due).toHaveText('2027/3/15 周一');
 });
 
 test('in a “due” menu, one tap on a day of the month picks it', async ({ page }) => {
