@@ -451,6 +451,37 @@ export function AreaPicker({
   );
 }
 
+/** Subtasks typed one after another under a task: Enter adds one and clears the box for the next. */
+export function NewSubtask({ parentTitle, onAdd }: { parentTitle: string; onAdd: (text: string) => void }) {
+  const { t } = useT();
+  const [text, setText] = useState('');
+  const add = () => {
+    if (!text.trim()) return;
+    onAdd(text);
+    setText('');
+  };
+  return (
+    <div className="menu">
+      <div className="menu-title">
+        {t('新建子任务', 'New subtask')} · {parentTitle}
+      </div>
+      <div className="menu-row">
+        <input
+          data-autofocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && add()}
+          placeholder={t('比如“周五交初稿 2小时”', 'e.g. “draft due fri 2h”')}
+          aria-label={t('子任务', 'Subtask')}
+        />
+        <button className="opt" disabled={!text.trim()} onClick={add}>
+          {t('添加', 'Add')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Point this task at another one. */
 export function LinkPicker({
   doc,

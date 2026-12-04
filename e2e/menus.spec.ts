@@ -34,6 +34,7 @@ test('task rows: buttons by default; with the menu chosen, a right-click opens i
     '暂缓',
     '区域…',
     '上级任务…',
+    '新建子任务…',
     '打开',
     '删除',
   ]);
@@ -52,6 +53,21 @@ test('task rows: buttons by default; with the menu chosen, a right-click opens i
   await menu.getByRole('menuitem', { name: '截止…' }).click();
   await page.getByRole('dialog', { name: '整理书架' }).getByRole('button', { name: /^明天/ }).click();
   await expect(row(page, '整理书架')).toContainText('明天截止');
+  // Subtasks are typed right by the row, one after another, and land under it.
+  await row(page, '整理书架').locator('.tt').click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: '新建子任务…' }).click();
+  const box = page.getByRole('dialog', { name: '整理书架' }).getByRole('textbox', { name: '子任务' });
+  await expect(box).toBeFocused();
+  await box.fill('周五交读书笔记');
+  await box.press('Enter');
+  await expect(box).toHaveValue('');
+  await box.fill('买书立');
+  await box.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.list > .row .tt').first()).toHaveText('整理书架');
+  await expect(row(page, '交读书笔记')).toHaveAttribute('style', /--depth: 1/);
+  await expect(row(page, '买书立')).toHaveAttribute('style', /--depth: 1/);
+  await expect(row(page, '交读书笔记')).toContainText('周五截止');
   await row(page, '整理书架').locator('.tt').click({ button: 'right' });
   await menu.getByRole('menuitem', { name: '删除' }).click();
   await expect(row(page, '整理书架')).toHaveCount(0);

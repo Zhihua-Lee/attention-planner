@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { addSubtask } from '../model/capture';
 import { dayOf } from '../model/dates';
 import {
   addArea,
@@ -29,6 +30,7 @@ import {
   DayOptions,
   EffortPicker,
   LinkPicker,
+  NewSubtask,
   PlanPicker,
   RepeatEditor,
   WhenPicker,
@@ -50,7 +52,20 @@ const commit = (fn: Parameters<typeof store.commit>[0]) => {
   }
 };
 
-type PopKey = 'due' | 'plan-add' | `plan-${string}` | 'effort' | 'find' | 'group' | 'link';
+/** Adds a subtask typed under a task, and says so with an undo. */
+export function addSubtaskWithToast(parent: string, text: string, t: (zh: string, en: string) => string) {
+  const before = store.get().doc;
+  let title = '';
+  commit((d, c) => {
+    const r = addSubtask(d, c, parent, text);
+    if (!r) return d;
+    title = r[0].tasks[r[1]].title;
+    return r[0];
+  });
+  if (store.get().doc !== before) toast(t(`已添加子任务“${title}”`, `Added subtask “${title}”`), () => store.undo());
+}
+
+type PopKey = 'due' | 'sub' | 'plan-add' | `plan-${string}` | 'effort' | 'find' | 'group' | 'link';
 
 /** Everything about one task, edited where it is shown. */
 export function TaskDetail({ task, now }: { task: Task; now: Date }) {
@@ -251,12 +266,19 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
           <button className="pill" aria-expanded={pop.is('link')} onClick={(e) => pop.toggle('link', e.currentTarget)}>
             {target && !target.deleted ? target.title : t('无', 'None')}
           </button>
-          {linkedHere.length > 0 && (
-            <span className="muted">
-              {t('子任务：', 'Subtasks: ')}
-              {linkedHere.map((x) => x.title).join('、')}
-            </span>
-          )}
+        </span>
+
+        <span className="lbl">{t('子任务', 'Subtasks')}</span>
+        <span className="val">
+          {linkedHere.length > 0 && <span className="muted">{linkedHere.map((x) => x.title).join('、')}</span>}
+          <button
+            className="link-btn"
+            aria-label={t('新建子任务', 'New subtask')}
+            aria-expanded={pop.is('sub')}
+            onClick={(e) => pop.toggle('sub', e.currentTarget)}
+          >
+            + {t('添加', 'Add')}
+          </button>
         </span>
       </div>
 
@@ -345,6 +367,7 @@ export function TaskDetail({ task, now }: { task: Task; now: Date }) {
               )}
             </div>
           )}
+          {pop.is('sub') && <NewSubtask parentTitle={task.title} onAdd={(text) => addSubtaskWithToast(id, text, t)} />}
           {pop.is('plan-add') && (
             <PlanPicker
               doc={doc}

@@ -301,7 +301,14 @@ test('a subtask is listed under its parent task, at any depth, and cannot take i
   await expect(row(page, '重画图 3')).toHaveAttribute('style', /--depth: 1/);
   await expect(row(page, '画坐标轴')).toHaveAttribute('style', /--depth: 2/);
   const detail = await openRow(page, '论文');
-  await expect(detail).toContainText('子任务：重画图 3');
+  const subs = detail.locator('.val', { has: page.getByRole('button', { name: '新建子任务' }) });
+  await expect(subs).toContainText('重画图 3');
+  // A subtask can also be added from here.
+  await subs.getByRole('button', { name: '新建子任务' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: '子任务' }).fill('写结论');
+  await page.getByRole('dialog').getByRole('button', { name: '添加' }).click();
+  await expect(subs).toContainText('重画图 3、写结论');
+  await page.keyboard.press('Escape');
   await detail.getByRole('button', { name: '无' }).click();
   await page.getByRole('textbox', { name: '搜索任务' }).fill('画');
   await expect(page.getByRole('dialog').getByRole('button', { name: '画坐标轴' })).toHaveCount(0);

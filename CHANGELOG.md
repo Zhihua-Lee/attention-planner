@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.73 — 2026-12-04
+
+- **New**: a subtask is added right under its task, without going back to the box at the top. Right-click a row (long
+  press on a phone) → "New subtask…", or "+ Add" beside "Subtasks" in an open task. Each Enter adds one and clears the
+  box for the next; the words are read as in the add box ("draft due fri 2h !"). The subtask lands under the task and
+  takes its area.
+
 ## 0.2.72 — 2026-12-01
 
 - **New**: the year can be changed by tapping. Tap the month's name above the days ("2026年10月 ▾") to see the twelve

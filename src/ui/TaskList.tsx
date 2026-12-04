@@ -42,8 +42,8 @@ import { Popover, toast, usePopover } from './common';
 import { Capture } from './Capture';
 import { proposalsFor } from '../model/proposals';
 import { ProposalsBar } from './Proposals';
-import { FindTime, TaskDetail } from './TaskDetail';
-import { AreaPicker, DayOptions, EffortPicker, LinkPicker, PlanPicker, RepeatEditor } from './pickers';
+import { FindTime, TaskDetail, addSubtaskWithToast } from './TaskDetail';
+import { AreaPicker, DayOptions, EffortPicker, LinkPicker, NewSubtask, PlanPicker, RepeatEditor } from './pickers';
 import { ContextMenu, leaveToBrowser, useLongPress, useMenu, type MenuItem } from './RightMenu';
 import { atLabel, dueLabel, planLabel, useT } from './text';
 
@@ -476,6 +476,7 @@ function Row({
     },
     { label: t('区域…', 'Area…'), run: () => pop.toggle('area', el) },
     { label: t('上级任务…', 'Parent task…'), run: () => pop.toggle('link', el) },
+    { label: t('新建子任务…', 'New subtask…'), run: () => pop.toggle('sub', el) },
     'sep',
     { label: expanded ? t('收起', 'Close') : t('打开', 'Open'), run: toggle },
     {
@@ -808,7 +809,7 @@ const commit = (fn: Parameters<typeof store.commit>[0]) => {
   }
 };
 
-export type RowPick = 'due' | 'plan' | 'find' | 'area' | 'link' | 'effort' | 'repeat';
+export type RowPick = 'due' | 'plan' | 'find' | 'area' | 'link' | 'effort' | 'repeat' | 'sub';
 
 /**
  * What a choice in a row's menu (or a property on the NOW card) opens: the deadline, a plan, free times, the area, the
@@ -913,6 +914,7 @@ export function RowPicker({
       {which === 'repeat' && (
         <RepeatEditor task={task} today={today} onChange={(r) => commit((d, c) => setField(d, c, id, 'repeat', r))} />
       )}
+      {which === 'sub' && <NewSubtask parentTitle={task.title} onAdd={(text) => addSubtaskWithToast(id, text, t)} />}
       {which === 'link' && (
         <LinkPicker
           doc={doc}
